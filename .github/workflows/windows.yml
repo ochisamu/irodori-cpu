@@ -55,7 +55,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $version -notmatch 'Windows x64 offline port') { throw 'Unexpected worker' }
           Write-Output $version
           $reply = .\irodori-cpu.exe worker '存在しない モデル.gguf' 2>$null
-          if ($LASTEXITCODE -eq 0 -or ($reply | ConvertFrom-Json).type -ne 'fatal') { throw 'Missing model not rejected' }
+          $response = $reply | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 1 -or $response.type -ne 'fatal' -or $response.error.code -ne 'model_file') { throw 'Missing model not rejected' }
+          # The Actions pwsh wrapper otherwise returns the expected worker failure.
+          exit 0
 
   publish:
     needs: test
