@@ -1,3 +1,5 @@
+> **Unofficial Windows x64 fork.** See the [Windows guide](docs/windows.md) and [downloads](https://github.com/ochisamu/irodori-cpu/releases). The rest of this page describes [upstream](https://github.com/nyosegawa/irodori-cpu).
+
 <p align="center"><img src="docs/images/banner.png" alt="irodori-cpu" width="768"></p>
 
 <p align="center">

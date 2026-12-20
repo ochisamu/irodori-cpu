@@ -1,3 +1,5 @@
+> **Windows x64 向けの非公式フォークです。** [Windows 版の使い方](docs/windows.md) と [ダウンロード](https://github.com/ochisamu/irodori-cpu/releases) をご覧ください。以下は [本家](https://github.com/nyosegawa/irodori-cpu) の説明です。
+
 <p align="center"><img src="docs/images/banner.png" alt="irodori-cpu" width="768"></p>
 
 <p align="center">

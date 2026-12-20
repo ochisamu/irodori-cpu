@@ -2,6 +2,8 @@
 
 `irodori-cpu worker MODEL` は、標準入力から JSON を1行に1つずつ読み、標準出力に1行に1つずつ答えます。形式は speech.cpp の `speech worker` の音声合成と同じです。動作の記録は標準エラー出力に書きます。
 
+[Windows 版](windows.md) はローカルの GGUF を使います。`--add-voice character=参照.wav` で参照音声を直接渡すと、メモリ上で変換します。起動時の `ready` には `runtime`（`irodori-cpu`）、本家の `version`、モデル名の `variant` が加わります。
+
 ## 起動したとき
 
 モデルを読み終えると、`ready` の行を1つ書きます。

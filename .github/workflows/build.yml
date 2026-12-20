@@ -1,16 +1,7 @@
 name: build
 
-# Every push and pull request builds the archives a release publishes (Linux x64 and arm64, macOS arm64) and runs the
-# checks that need no model; a tag v* makes them a draft release, which is published once signed. The Linux binaries
-# are built on the oldest Ubuntu GitHub hosts, with libstdc++ and libgcc linked in, so that they need nothing but a glibc
-# as old as GLIBC_FLOOR; the macOS one needs macOS 11 or later and the system's libc++.
+# Keep upstream's jobs available for manual compatibility checks.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore: ['**.md', 'docs/**']
-  pull_request:
-    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 # Only the release job writes, and only to the repository's contents.
