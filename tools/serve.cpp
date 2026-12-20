@@ -242,17 +242,23 @@ int serve(int argc, char ** argv) {
             std::fprintf(stderr, "kernels: %s (%s), %s, %d threads (%s)%s%s\n", kernels.name, why, precisions_name(o.precision).c_str(), threads(),
                          threads_reason().c_str(), lanes.c_str(), o.low_memory ? ", low-memory" : "");
         }
+#ifndef _WIN32
         const bool fast = std::any_of(o.flags.begin(), o.flags.end(), [](const auto & f) {
             return f.first == "codec_decoder" && f.second == kFastDecoder;
         });
         o.fast_path = fast_decoder_file(fast && command != "options").string();
         if (command == "serve") return run_server(o, kernels);
+#endif
         const Gguf model(model_file(o.model));
         if (command == "options") {
             // A low-memory synthesizer packs nothing; the options need only the file's keys.
             const Synthesizer synth(model, kernels, o.precision, true, o.fast_path);
             return options_command(o, Options(model, synth), info_name(model, synth),
+#ifdef _WIN32
+                                   false);
+#else
                                    o.fast_path.empty() && synth.supports_fast_decoder());
+#endif
         }
         Synthesizer synth(model, kernels, o.precision, o.low_memory, o.fast_path);
         const Options options(model, synth);

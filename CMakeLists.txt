@@ -164,6 +164,15 @@ target_include_directories(irodori PUBLIC src)
 target_compile_options(irodori PRIVATE -Wall -Wextra)
 target_link_libraries(irodori PUBLIC Threads::Threads)
 
+if(WIN32)
+    # Offline worker. The host supplies model files and handles their installation.
+    add_executable(irodori-cpu tools/windows.cpp tools/serve.cpp tools/worker.cpp tools/voice.cpp)
+    target_include_directories(irodori-cpu PRIVATE ${CMAKE_BINARY_DIR}/generated)
+    target_link_libraries(irodori-cpu PRIVATE irodori)
+    target_link_options(irodori-cpu PRIVATE -static -municode -Wl,--gc-sections,--no-insert-timestamp)
+    return()
+endif()
+
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
     add_executable(peak bench/peak.cpp)
     target_link_libraries(peak PRIVATE Threads::Threads)

@@ -22,6 +22,8 @@ struct VoiceRecipe {
 void make_voice_file(const Gguf & model, const Kernels & kernels, const VoiceRecipe & recipe, const std::string & path);
 
 // The model file's loudness for references, irodori-tts.reference.lufs.
+std::vector<float> recording_latent(const Gguf & model, const Kernels & kernels, const std::string & path);
+
 double model_lufs(const Gguf & model);
 
 }  // namespace irodori

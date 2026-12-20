@@ -16,7 +16,7 @@ double model_lufs(const Gguf & model) {
     return model.f64("irodori-tts.reference.lufs");
 }
 
-void make_voice_file(const Gguf & model, const Kernels & kernels, const VoiceRecipe & recipe, const std::string & path) {
+static std::vector<float> encode_voice(const Gguf & model, const Kernels & kernels, const VoiceRecipe & recipe, const std::string & path) {
     if (recipe.references.empty()) throw std::runtime_error("a voice needs at least one recording");
     const CodecEncoder encoder(model, kernels);
     const double max_seconds = model.f64("irodori-tts.reference.max_seconds");
@@ -43,6 +43,7 @@ void make_voice_file(const Gguf & model, const Kernels & kernels, const VoiceRec
         throw std::runtime_error("the recordings are " + std::to_string(frames) + " frames of the codec together, and a voice takes at most " +
                                  std::to_string(most) + "; give shorter recordings");
     }
+    if (path.empty()) return latent;
     GgufWriter w;
     w.str("general.architecture", "irodori-tts-voice");
     w.u32("speech.layout", 2);
@@ -56,6 +57,16 @@ void make_voice_file(const Gguf & model, const Kernels & kernels, const VoiceRec
     w.str("irodori-tts-voice.device_kind", "cpu");
     w.tensor("latent", latent.data(), encoder.latent_dim(), frames);
     w.write(path);
+    return latent;
+}
+
+void make_voice_file(const Gguf & model, const Kernels & kernels, const VoiceRecipe & recipe, const std::string & path) {
+    if (path.empty()) throw std::runtime_error("missing voice file path");
+    encode_voice(model, kernels, recipe, path);
+}
+
+std::vector<float> recording_latent(const Gguf & model, const Kernels & kernels, const std::string & path) {
+    return encode_voice(model, kernels, VoiceRecipe{{path}, model_lufs(model)}, "");
 }
 
 }  // namespace irodori

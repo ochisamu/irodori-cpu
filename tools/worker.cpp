@@ -6,6 +6,10 @@
 // the requests and answer as each ends.
 
 #include "worker.h"
+#ifdef _WIN32
+#include "version.h"
+#include "voice-file.h"
+#endif
 
 #include <algorithm>
 #include <climits>
@@ -233,7 +237,15 @@ int worker(const CommandLine & o, Synthesizer & synth, const Options & options, 
     const Values defaults = flag_values(o, options, true);
     std::map<std::string, Voice> voices;
     voices["none"] = Voice{};
-    for (const auto & [name, path] : o.voices) voices[name] = synth.load_voice(path);
+    for (const auto & [name, path] : o.voices) {
+#ifdef _WIN32
+        if (path.size() < 5 || path.compare(path.size() - 5, 5, ".gguf") != 0) {
+            voices[name] = synth.voice_from_latent(recording_latent(model, select_kernels(o.precision), path));
+            continue;
+        }
+#endif
+        voices[name] = synth.load_voice(path);
+    }
     synth.release_speaker_encoder();
     std::string names;
     for (const auto & [name, voice] : voices) names += (names.empty() ? "" : ",") + json_string(name);
@@ -244,7 +256,12 @@ int worker(const CommandLine & o, Synthesizer & synth, const Options & options, 
     // With --parallel 1 the reading thread speaks each request itself, as before there were lanes.
     std::optional<Lanes> lanes;
     if (o.parallel > 1) lanes.emplace(synth, o.parallel, lane_threads(o.parallel));
+#ifdef _WIN32
+    write_line("{\"type\":\"ready\",\"protocol\":4,\"runtime\":\"irodori-cpu\",\"version\":\"" IRODORI_CPU_VERSION
+               "\",\"variant\":" + json_string(catalog_name(synth)) + information + "}");
+#else
     write_line("{\"type\":\"ready\",\"protocol\":4" + information + "}");
+#endif
     std::random_device device;
     // The requests collecting chunks, and the ids of those answered while they did, whose later chunks are dropped up
     // to their synthesize, which frees the id, or a chunk 0, which starts a new request under it.

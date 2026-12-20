@@ -3,19 +3,29 @@
 #include <cstring>
 #include <stdexcept>
 
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <filesystem>
+#else
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 namespace irodori {
 
 namespace {
 
+#ifndef _WIN32
 uintptr_t page_size() {
     static const uintptr_t page = (uintptr_t) sysconf(_SC_PAGESIZE);
     return page;
 }
+
+#endif
 
 enum : uint32_t {
     kU8 = 0, kI8, kU16, kI16, kU32, kI32, kF32, kBool, kString, kArray, kU64, kI64, kF64,
@@ -155,6 +165,21 @@ const Q8Block * Tensor::q8_0() const {
 }
 
 Gguf::Gguf(const std::string & path) : path_(path) {
+#ifdef _WIN32
+    const auto name = std::filesystem::u8path(path);
+    HANDLE file = CreateFileW(name.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) throw std::runtime_error("cannot open " + path);
+    LARGE_INTEGER length{};
+    const bool valid = GetFileSizeEx(file, &length) && length.QuadPart > 0;
+    HANDLE mapping = valid ? CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr) : nullptr;
+    CloseHandle(file);
+    if (!mapping) throw std::runtime_error("cannot map " + path);
+    size_ = static_cast<size_t>(length.QuadPart);
+    map_ = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+    CloseHandle(mapping);
+    if (!map_) throw std::runtime_error("cannot map " + path);
+#else
     const int fd = open(path.c_str(), O_RDONLY);
     if (fd < 0) throw std::runtime_error("cannot open " + path);
     struct stat st;
@@ -169,10 +194,15 @@ Gguf::Gguf(const std::string & path) : path_(path) {
         map_ = nullptr;
         throw std::runtime_error("cannot map " + path);
     }
+#endif
     try {
         parse();
     } catch (...) {
+#ifdef _WIN32
+        UnmapViewOfFile(map_);
+#else
         munmap(map_, size_);
+#endif
         map_ = nullptr;
         throw;
     }
@@ -236,6 +266,16 @@ void Gguf::parse() {
     }
 }
 
+#ifdef _WIN32
+Gguf::~Gguf() {
+    if (map_) UnmapViewOfFile(map_);
+}
+
+// Windows manages read-only file pages through the system cache.
+void Gguf::release(const Tensor &) const {}
+void Gguf::prefetch(const void *, size_t) const {}
+void Gguf::read_rows_only(const Tensor &) const {}
+#else
 Gguf::~Gguf() {
     if (map_) munmap(map_, size_);
 }
@@ -269,6 +309,7 @@ void Gguf::read_rows_only(const Tensor & t) const {
     const uintptr_t end = ((uintptr_t) t.data + t.bytes + page - 1) & ~(page - 1);
     if (madvise((void *) begin, end - begin, MADV_RANDOM) != 0) throw std::runtime_error("cannot advise the pages of " + t.name);
 }
+#endif
 
 const Tensor & Gguf::tensor(const std::string & name) const {
     const auto it = tensors_.find(name);

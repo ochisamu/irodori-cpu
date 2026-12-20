@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -56,7 +57,7 @@ public:
         out += kvs_;
         out += tensors_;
         pad(out);
-        std::ofstream f(path, std::ios::binary);
+        std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
         f.write(out.data(), (std::streamsize) out.size());
         f.write(data_.data(), (std::streamsize) data_.size());
         f.close();
